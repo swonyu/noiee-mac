@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Noiee</title>
+    <meta name="noiee-session" content="SESSION_VALUE" />
+    <script src="/session.js"></script>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/workspace.css" />
+    <script src="/model-policy.js" defer></script>
+    <script src="/model-picker.js" defer></script>
+    <script src="/work.js" defer></script>
+    <script src="/context-compaction.js" defer></script>
+    <script src="/chat-runs.js" defer></script>
+    <script src="/attachments.js" defer></script>
+    <script src="/attachment-storage.js" defer></script>
+    <script src="/chat-storage.js" defer></script>
+    <script src="/app.js" defer></script>
+    <script src="/workspace.js" defer></script>
+  </head>
+  <body class="workspace-chat">
+    <div id="overlay-shade" aria-hidden="true" hidden></div>
+    <aside id="sidebar" aria-label="Conversations">
+      <div class="brand">
+        <strong>Noiee</strong
+        ><button id="close-sidebar" class="icon" aria-label="Close sidebar" title="Close sidebar">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="3" y="4" width="14" height="12" rx="2" />
+            <path d="M8 4v12" />
+          </svg>
+        </button>
+      </div>
+      <button id="new-chat" class="new-chat"><span aria-hidden="true">＋</span> New chat <kbd>⌘ K</kbd></button>
+      <label class="search"
+        ><svg viewBox="0 0 20 20" aria-hidden="true">
+          <circle cx="8.5" cy="8.5" r="5" />
+          <path d="m12 12 4.5 4.5" /></svg
+        ><input id="search" type="search" placeholder="Search chats" aria-label="Search chats"
+      /></label>
+      <div class="chat-list-heading">
+        <p id="chat-list-label" class="section-label">Chats</p>
+        <button id="show-archived" type="button" aria-pressed="false" aria-controls="chats">Archived</button>
+      </div>
+      <nav id="chats" aria-label="Saved chats"></nav>
+      <div class="sidebar-footer">
+        <button
+          id="workspace-settings-open"
+          type="button"
+          aria-controls="workspace-settings"
+          aria-expanded="false"
+        >
+          <span class="workspace-nav-icon" aria-hidden="true">⚙</span>Settings
+        </button>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button
+          id="open-sidebar"
+          class="icon"
+          aria-label="Toggle sidebar"
+          title="Toggle sidebar"
+          aria-controls="sidebar"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <rect x="3" y="4" width="14" height="12" rx="2" />
+            <path d="M8 4v12" />
+          </svg>
+        </button>
+        <div class="breadcrumb">
+          <strong id="title">New chat</strong><span id="archive-status" hidden>Archived</span
+          ><button id="rename-chat" class="icon" type="button" aria-label="Rename chat" title="Rename chat">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path
+                d="m12.5 4.5 3 3M4 16l3.5-.8L16 6.7a1.5 1.5 0 0 0 0-2.1l-.6-.6a1.5 1.5 0 0 0-2.1 0L4.8 12.5 4 16Z"
+              />
+            </svg></button
+          ><button id="archive-chat" class="icon" type="button" aria-label="Archive chat" title="Archive chat">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7v9h12V7M3 4h14v3H3zM8 10h4" /></svg>
+          </button>
+        </div>
+        <button
+          id="connection"
+          title="Checking local models…"
+          aria-label="Checking local models. Refresh local model inventory"
+        >
+          <span class="dot"></span><span id="connection-text">Checking local models…</span>
+        </button>
+        <div class="inspector-actions" role="group" aria-label="Workspace panels">
+          <button
+            id="toggle-context"
+            class="context-toggle"
+            aria-controls="context-panel"
+            aria-expanded="false"
+          >
+            Context
+          </button>
+        </div>
+      </header>
+      <div id="storage-notice" role="status" hidden></div>
+      <div id="notice" role="status" hidden></div>
+      <div id="backup-downloads" aria-label="Backup parts" hidden></div>
+      <section id="chat-background" class="banner" aria-label="Chat run" hidden>
+        <span id="chat-background-status" role="status"></span>
+        <button id="chat-background-open" type="button">Open Chat</button>
+        <button id="chat-background-stop" type="button">Stop this run</button>
+        <button id="chat-background-receipt" type="button">View saved result</button>
+      </section>
+      <section id="thread" aria-label="Conversation" tabindex="0">
+        <div id="welcome">
+          <h1>What would you like to work on?</h1>
+          <p class="intro">Ask a question, improve a draft, or work through an idea.</p>
+          <p id="welcome-authority" class="welcome-note">
+            Your selected model receives the chat history and any context you send.
+          </p>
+          <div class="suggestions">
+            <button data-prompt="Help me debug this code. I'll paste it next.">
+              <span class="suggestion-icon" aria-hidden="true">{ }</span><strong>Work through code</strong
+              ><small>Debug, explain, or refine</small></button
+            ><button data-prompt="Help me turn a rough idea into a clear plan. Ask me what I am building.">
+              <span class="suggestion-icon" aria-hidden="true">↗</span><strong>Shape an idea</strong
+              ><small>Make the next step clearer</small></button
+            ><button data-prompt="Help me improve a draft. I'll paste it next.">
+              <span class="suggestion-icon" aria-hidden="true">Aa</span><strong>Improve a draft</strong
+              ><small>Find the words that fit</small>
+            </button>
+          </div>
+        </div>
+        <section id="context-compaction" aria-label="Context compaction" hidden>
+          <p id="compaction-status" role="status" aria-atomic="true"></p>
+          <details id="compaction-details" class="tool-receipts" hidden>
+            <summary>Context summary · original history kept</summary>
+            <p id="compaction-range" dir="auto"></p>
+            <pre id="compaction-summary" dir="auto" tabindex="0"></pre>
+            <button id="compaction-originals" type="button">Show original messages</button>
+          </details>
+          <button id="compaction-apply" type="button" hidden>Apply saved summary</button
+          ><button id="compaction-full-history" type="button" hidden>Use full history</button
+          ><button id="compaction-rebuild" type="button" hidden>Rebuild summary</button>
+        </section>
+        <div id="messages"></div>
+      </section>
+      <button id="jump-latest" hidden>↓ Latest reply</button>
+      <div class="compose-area">
+        <form id="composer">
+          <div
+            id="draft-attachments"
+            class="attachment-list"
+            aria-label="Attachments for your next message"
+          ></div>
+          <input
+            type="file"
+            id="message-files"
+            hidden
+            multiple
+            accept=".txt,.md,.json,.js,.mjs,.ts,.tsx,.jsx,.py,.csv,.css,.html,.swift,.log,.yaml,.yml,.xml,.sh,.kt,.java,.c,.h,.cpp,.rs,.go,.png,.jpg,.jpeg"
+          />
+          <div id="composer-file" hidden>
+            <span id="composer-file-name"></span
+            ><button
+              id="composer-remove-file"
+              type="button"
+              aria-label="Remove attached text file"
+              title="Remove attached text file"
+            >
+              ×
+            </button>
+          </div>
+          <label class="sr-only" for="prompt">Message the selected model</label
+          ><textarea
+            spellcheck="false"
+            autocorrect="off"
+            autocapitalize="off"
+            id="prompt"
+            placeholder="Message Noiee…"
+            rows="2"
+            maxlength="20000"
+            dir="auto"
+          ></textarea>
+          <div class="composer-controls">
+            <div class="compose-toolbar">
+              <button
+                id="composer-attach"
+                class="icon"
+                type="button"
+                aria-label="Attach files or images"
+                title="Attach up to 4 text files or PNG/JPEG images"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+              </button>
+              <div class="composer-options">
+                <div class="chat-model-field">
+                  <label class="sr-only" for="chat-model">Model for this chat</label
+                  ><select id="chat-model" aria-describedby="model-status" disabled>
+                    <option value="">Checking local models…</option>
+                  </select>
+                </div>
+                <select id="chat-mode" hidden aria-label="Chat mode">
+                  <option value="chat">Chat</option></select
+                ><label class="sr-only" for="thinking">Response</label
+                ><select
+                  id="thinking"
+                  title="Concise and Detailed turn reasoning off. Deep reasoning turns it on. No fixed response token cap; model context and request limits still apply."
+                >
+                  <option value="standard">Concise</option>
+                  <option value="long">Detailed</option>
+                  <option value="deep">Deep reasoning</option></select
+                ><button id="send" type="submit" aria-label="Send message" title="Send message">↑</button
+                ><button id="stop" type="button" aria-label="Stop generating" hidden>
+                  ■ <span>Stop</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+        <p
+          id="composer-authority-detail"
+          class="composer-authority-detail"
+          role="status"
+          aria-atomic="true"
+          hidden
+        ></p>
+        <p id="model-status" role="status" aria-atomic="true">Checking available local models…</p>
+        <div class="under-composer">
+          <span id="activity" role="status" aria-atomic="true">Local chat</span
+          ><button
+            id="compact-context"
+            type="button"
+            aria-describedby="compaction-status"
+            title="Summarize an earlier complete exchange; keep original history and your draft"
+          >
+            Compact context</button
+          ><button id="focus-reply" type="button" hidden>Go to reply</button
+          ><span>↵ Send <span class="divider">·</span> Shift ↵ New line</span>
+        </div>
+      </div>
+    </main>
+    <aside id="context-panel" aria-label="Chat context" hidden>
+      <div class="context-heading">
+        <strong id="inspector-title">Context</strong
+        ><button id="close-context" class="icon" aria-label="Close panel">×</button>
+      </div>
+      <div id="context-fields">
+        <p class="context-intro">
+          Keep the brief close. The selected model uses these notes and the selected file in this chat.
+        </p>
+        <label class="field-label" for="project-name">Project name</label
+        ><input id="project-name" maxlength="60" placeholder="Personal workspace" />
+        <label class="field-label" for="notes">Working notes</label
+        ><textarea
+          spellcheck="false"
+          autocorrect="off"
+          autocapitalize="off"
+          id="notes"
+          rows="7"
+          maxlength="6000"
+          placeholder="What are you building? Add goals, constraints, and preferences."
+          dir="auto"
+        ></textarea>
+        <div class="context-file">
+          <button class="file-button" id="add-file">＋ Add a text file</button
+          ><input
+            hidden
+            type="file"
+            id="text-file"
+            accept=".txt,.md,.json,.js,.mjs,.ts,.tsx,.jsx,.py,.csv,.css,.html,.swift,.log"
+          />
+          <p id="file-name">UTF-8 text · up to 12,000 characters and 64 KB</p>
+          <button id="remove-file" hidden>Remove file</button>
+        </div>
+        <details class="context-summary">
+          <summary>Model and session details</summary>
+          <dl>
+            <div>
+              <dt>Model</dt>
+              <dd class="exact-model">Checking selected model…</dd>
+            </div>
+            <div>
+              <dt>Runs on</dt>
+              <dd>This Mac</dd>
+            </div>
+            <div>
+              <dt>Loaded context</dt>
+              <dd id="loaded-context">Checking…</dd>
+            </div>
+            <div>
+              <dt>Reasoning settings</dt>
+              <dd id="reasoning-capability">Checking…</dd>
+            </div>
+            <div>
+              <dt>Mode</dt>
+              <dd id="mode-summary">Chat</dd>
+            </div>
+          </dl>
+          <p id="context-count">No context added</p>
+        </details>
+      </div>
+    </aside>
+    <aside
+      id="workspace-settings"
+      class="workspace-utility-panel"
+      aria-labelledby="workspace-settings-title"
+      hidden
+    >
+      <div class="workspace-panel-heading">
+        <h2 id="workspace-settings-title">Settings</h2>
+        <button
+          id="workspace-settings-close"
+          class="icon"
+          type="button"
+          aria-label="Close settings"
+          title="Close settings"
+        >
+          ×
+        </button>
+      </div>
+      <div class="workspace-panel-body">
+        <section class="model-settings" aria-label="Local chat">
+          <h3>Local chat</h3>
+          <p>
+            Start Noiee with your local model endpoint to send a message. Load a model in LM Studio, then
+            refresh the list below. Without a connection you can still read chats, write drafts and export your
+            history.
+          </p>
+        </section>
+        <section class="model-settings" aria-label="Local model settings">
+          <div class="model-settings-heading">
+            <label for="default-model">Default local model</label
+            ><button
+              id="models-refresh"
+              type="button"
+              title="Refresh available local models"
+              aria-label="Refresh available local models"
+            >
+              ↻
+            </button>
+          </div>
+          <select id="default-model" aria-describedby="default-model-note" disabled>
+            <option value="">Checking local models…</option>
+          </select>
+          <p id="default-model-note">
+            New chats use the default model. Existing chats keep their saved model. Selection never downloads a
+            model.
+          </p>
+          <p id="model-readiness-overview" role="status" aria-atomic="true">
+            Checking which features are ready…
+          </p>
+        </section>
+        <section class="model-settings history-settings" aria-labelledby="history-settings-title">
+          <h3 id="history-settings-title">Chat history</h3>
+          <p>Backups include conversations, drafts and attachments. Keep exported files private.</p>
+          <button id="export">Export chat history</button>
+          <label class="restore-button"
+            >Import chat history<input
+              type="file"
+              id="restore-file"
+              accept=".json,application/json"
+              aria-label="Import chat history"
+              multiple
+          /></label>
+          <details class="advanced-history-recovery">
+            <summary>Advanced: restore original chat IDs</summary>
+            <p>
+              Recover a complete export with its original IDs and saved run links. Existing history must remain
+              in its original order. The previous saved snapshot is retained.
+            </p>
+            <label for="recovery-selected-id">Selected chat ID from the export</label>
+            <input
+              id="recovery-selected-id"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Only needed when the export omits selectedId"
+            />
+            <label class="restore-button"
+              >Recover exact history<input
+                type="file"
+                id="recovery-file"
+                accept=".json,application/json"
+                aria-label="Recover exact chat history"
+                multiple
+            /></label>
+          </details>
+        </section>
+        <div class="device">
+          <span class="device-mark" aria-hidden="true">⌘</span>
+          <div>On this Mac<small>Private local history</small></div>
+        </div>
+      </div>
+    </aside>
+    <dialog id="rename-dialog" aria-labelledby="rename-heading">
+      <form id="rename-form" method="dialog">
+        <h2 id="rename-heading">Rename chat</h2>
+        <label class="field-label" for="rename-title">Chat name</label
+        ><input id="rename-title" type="text" maxlength="120" required autocomplete="off" />
+        <div class="dialog-actions">
+          <button id="rename-cancel" type="button">Cancel</button><button type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
