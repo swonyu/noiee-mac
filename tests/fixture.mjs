@@ -50,7 +50,11 @@ export async function mockModel(mode = 'ok') {
     event({ role: 'assistant', content: sample.slice(0, 12) });
     if (mode === 'pending') return;
     event({ content: sample.slice(12) });
-    if (mode !== 'incomplete') event({}, 'stop');
+    if (mode !== 'incomplete' && mode !== 'incomplete-open') event({}, 'stop');
+    if (mode === 'complete-open' || mode === 'incomplete-open') {
+      res.write(mode === 'complete-open' ? 'data: [DONE]\n\n' : 'data: [DONE]\r\r');
+      return;
+    }
     res.end('data: [DONE]\n\n');
   });
   service.listen(0, '127.0.0.1');
@@ -97,14 +101,14 @@ export async function fixture(t, mode = 'ok') {
       ...overrides,
     };
     const { generation } = await (await post({ action: 'list' })).json();
-    const { ticket } = await (
-      await post({
-        action: 'prepare',
-        generation,
-        inputDigest: chatRunDigest(input),
-        runId: input.runId,
-      })
-    ).json();
+    const prepared = await post({
+      action: 'prepare',
+      generation,
+      inputDigest: chatRunDigest(input),
+      runId: input.runId,
+    });
+    const { ticket, error } = await prepared.json();
+    if (!prepared.ok) throw Error(error);
     const response = await post({ action: 'start', generation, ticket, ...input });
     const value = await response.json();
     if (!response.ok) throw Error(value.error);

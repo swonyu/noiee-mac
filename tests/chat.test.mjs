@@ -133,22 +133,25 @@ test('unsafe run storage fails without writes', async (t) => {
 });
 
 // Exercise the same persistence flow under the native launcher's filesystem
-// restrictions. Only the test fixture and its fresh temporary directory are added.
+// restrictions. The harness reads this test and its fixture, and writes only in a fresh directory.
 if (!process.permission) {
   test('saved replies survive the desktop permission settings', async (t) => {
     const data = await realpath(await mkdtemp(join(tmpdir(), 'noiee-permissions-')));
     t.after(() => rm(data, { recursive: true, force: true }));
     const app = fileURLToPath(new URL('../app/', import.meta.url));
+    const entry = fileURLToPath(import.meta.url);
     const fixture = fileURLToPath(new URL('./fixture.mjs', import.meta.url));
     const args = [
       '--permission',
       '--allow-fs-read=' + app,
+      // Older Node 22 releases require an explicit read grant for the entry module.
+      '--allow-fs-read=' + entry,
       '--allow-fs-read=' + fixture,
       '--allow-fs-read=' + data,
       '--allow-fs-write=' + data,
       ...(process.allowedNodeEnvironmentFlags.has('--allow-net') ? ['--allow-net'] : []),
       '--test-name-pattern=^' + persistenceTest + '$',
-      fileURLToPath(import.meta.url),
+      entry,
     ];
     const child = spawnSync(process.execPath, args, {
       env: { TMPDIR: data },
@@ -159,3 +162,45 @@ if (!process.permission) {
     assert.ok(child.stdout.includes(persistenceTest), 'The restricted persistence test did not run.');
   });
 }
+
+for (const [mode, expected] of [['complete-open', 'complete'], ['incomplete-open', 'error']]) {
+  test('DONE settles the reply before the connection closes (' + mode + ')', async (t) => {
+    const { start, until, upstream } = await fixture(t, mode);
+    const run = await until(await start());
+    assert.equal(run.status, expected);
+    assert.equal(run.content, sample);
+    if (expected === 'error') assert.match(run.error, /missing finish reason/i);
+    assert.equal(upstream.requests.filter((req) => req.method === 'POST').length, 1);
+  });
+}
+
+test('racing submissions and repeated stops preserve one saved reply without replay', async (t) => {
+  const { post, start, until, upstream } = await fixture(t, 'pending');
+  const input = {
+    runId: randomUUID(),
+    chatId: randomUUID(),
+    userMessageId: randomUUID(),
+    assistantMessageId: randomUUID(),
+  };
+  const { runId } = input;
+  await Promise.all([start(input), start(input)]);
+  await until(runId, (value) => value.run.content.length > 0);
+  await Promise.all([post({ action: 'stop', runId }), post({ action: 'stop', runId })]);
+  await start(input);
+  await assert.rejects(start({ ...input, messages: [{ role: 'user', content: 'Different' }] }), /different input/);
+  const saved = await until(runId);
+  assert.equal(saved.status, 'stopped');
+  assert.equal(saved.content, sample.slice(0, 12));
+  assert.equal(upstream.requests.filter((req) => req.method === 'POST').length, 1);
+});
+
+test('losing the connection preserves partial text without resending', async (t) => {
+  const { start, until, upstream } = await fixture(t, 'pending');
+  const runId = await start();
+  await until(runId, (value) => value.run.content.length > 0);
+  upstream.close();
+  const run = await until(runId);
+  assert.equal(run.status, 'error');
+  assert.equal(run.content, sample.slice(0, 12));
+  assert.equal(upstream.requests.filter((req) => req.method === 'POST').length, 1);
+});

@@ -6,7 +6,7 @@ The app opens offline. Read history, edit drafts or export a backup without a mo
 
 ## Test streaming offline
 
-Use Node.js 22.13 or newer. The [test server](tests/fixture.mjs#L23-L55) streams a sample reply over loopback. No npm packages, model downloads or app build are required.
+Use Node.js 22.13 or newer. The [test server](tests/fixture.mjs#L23-L59) streams a sample reply over loopback. No npm packages, model downloads or app build are required.
 
 ~~~sh
 node --test tests/*.test.mjs

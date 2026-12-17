@@ -184,17 +184,25 @@ export async function readCompletion(response, { signal, onReasoning = () => {},
       i = scan;
     for (; i < buffer.length; i++)
       if (buffer[i] === '\n' || buffer[i] === '\r') {
-        if (buffer[i] === '\r' && i === buffer.length - 1 && !eof) break;
+        // A trailing CR on a blank line dispatches the event immediately.
+        // A following LF would only dispatch an empty packet.
+        if (buffer[i] === '\r' && i === buffer.length - 1 && !eof && i !== start) break;
         const text = buffer.slice(start, i);
         if (buffer[i] === '\r' && buffer[i + 1] === '\n') i++;
         start = i + 1;
         await line(text);
+        if (done) {
+          buffer = '';
+          return;
+        }
       }
     scan = i - start;
     buffer = buffer.slice(start);
   }
   try {
-    while (true) {
+    // [DONE] ends SSE even when the server keeps the HTTP body open.
+    // The finish reason and assembled message still need validation below.
+    while (!done) {
       const { value, done: atEnd } = await wait(reader.read());
       if (atEnd) {
         ended = true;
