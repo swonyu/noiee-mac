@@ -419,15 +419,18 @@ export class ChatRuns {
         const encoded = Buffer.from(JSON.stringify(row));
         if (this.#temporary.size >= UNFINISHED || this.#storedBytes() + encoded.length > TOTAL)
           throw Error('Chat receipt store is full. Existing receipts were kept.');
+        // Node's permission model blocks fsync on file descriptors. Keep the
+        // same filesystem limits and request synchronous writes at open time.
+        const flags = constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW;
         const temp = join(this.#directory, '.' + row.runId + '.' + randomUUID() + '.tmp'),
           file = await open(
             temp,
-            constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
+            process.permission ? flags | constants.O_SYNC : flags,
             0o600,
           );
         try {
           await file.writeFile(encoded);
-          await file.sync();
+          if (!process.permission) await file.sync();
         } finally {
           await file.close();
         }
@@ -450,7 +453,9 @@ export class ChatRuns {
         try {
           if (directoryStamp(await directory.stat({ bigint: true })) !== this.#ancestry.get(this.#directory))
             throw Error('Chat receipt directory changed before sync.');
-          await directory.sync();
+          // With permissions enabled, the rename is verified by reopening the
+          // file below. A directory flush after a power loss is not guaranteed.
+          if (!process.permission) await directory.sync();
         } finally {
           await directory.close();
         }

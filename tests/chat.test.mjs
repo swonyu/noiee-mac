@@ -1,6 +1,9 @@
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chmod, readdir, stat } from 'node:fs/promises';
+import { chmod, mkdtemp, readdir, realpath, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createChatServer, validateMessages } from '../app/server.mjs';
@@ -57,7 +60,8 @@ test('only a supported user turn can end a request', () => {
   }
 });
 
-test('model inventory and streaming preserve the answer without leaking session headers', async (t) => {
+const persistenceTest = 'model inventory and streaming preserve the answer without leaking session headers';
+test(persistenceTest, async (t) => {
   const { api, start, until, post, upstream, directory, config } = await fixture(t);
   const catalog = await (await api('/api/models')).json();
   assert.equal(catalog.models[0]?.id, model);
@@ -127,3 +131,31 @@ test('unsafe run storage fails without writes', async (t) => {
   assert.equal(response.status, 400);
   assert.deepEqual(await readdir(directory), []);
 });
+
+// Exercise the same persistence flow under the native launcher's filesystem
+// restrictions. Only the test fixture and its fresh temporary directory are added.
+if (!process.permission) {
+  test('saved replies survive the desktop permission settings', async (t) => {
+    const data = await realpath(await mkdtemp(join(tmpdir(), 'noiee-permissions-')));
+    t.after(() => rm(data, { recursive: true, force: true }));
+    const app = fileURLToPath(new URL('../app/', import.meta.url));
+    const fixture = fileURLToPath(new URL('./fixture.mjs', import.meta.url));
+    const args = [
+      '--permission',
+      '--allow-fs-read=' + app,
+      '--allow-fs-read=' + fixture,
+      '--allow-fs-read=' + data,
+      '--allow-fs-write=' + data,
+      ...(process.allowedNodeEnvironmentFlags.has('--allow-net') ? ['--allow-net'] : []),
+      '--test-name-pattern=^' + persistenceTest + '$',
+      fileURLToPath(import.meta.url),
+    ];
+    const child = spawnSync(process.execPath, args, {
+      env: { TMPDIR: data },
+      encoding: 'utf8',
+      timeout: 15000,
+    });
+    assert.equal(child.status, 0, child.stdout + child.stderr);
+    assert.ok(child.stdout.includes(persistenceTest), 'The restricted persistence test did not run.');
+  });
+}
