@@ -4,12 +4,21 @@ Noiee is a macOS chat app for a model running on your own computer. Organize con
 
 The app opens offline. Read history, edit drafts or export a backup without a model running. Connect a model when you want to send a message.
 
-## Build and open
+## Test streaming offline
 
-Use macOS 14 or newer, the Xcode command line tools and Node.js 22.13 or newer. No npm packages or model downloads are required.
+Use Node.js 22.13 or newer. The [test server](tests/fixture.mjs#L23-L55) streams a sample reply over loopback. No npm packages, model downloads or app build are required.
 
 ~~~sh
 node --test tests/*.test.mjs
+~~~
+
+The [streaming tests](tests/chat.test.mjs#L63-L125) check that stopping a reply keeps the partial text. They also count requests to confirm that [the chat service](app/chat-runs.mjs#L771-L866) sends a completion only once, even if the model server fails or the stream ends early.
+
+## Build and open
+
+On macOS 14 or newer with the Xcode command line tools and Node.js 22.13 or newer, run
+
+~~~sh
 sh build.sh
 open build/Noiee.app
 ~~~
