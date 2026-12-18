@@ -42,12 +42,12 @@ The second server sends `[DONE]` and keeps the connection open. The [stream read
 
 ## Follow one run
 
-1. [The composer](../app/app.js#L2138-L2150) assigns a new `runId`. The [chat client](../app/chat-runs.js) sends JSON actions to `POST /api/chat/runs`. The fixture shows the sequence in [`start()`](../tests/fixture.mjs#L92-L116). The client gets the current generation with `list` and requests a `prepare` ticket tied to the run ID and input digest.
-2. [The app saves the draft and outgoing messages](../app/app.js#L2303-L2353) before sending `start`. The [run store](../app/chat-runs.mjs#L621-L730) checks the ticket for a new run and saves `intent` before contacting the model. The same ID and input return the existing run. Different input with that ID is rejected.
+1. [The composer](../app/app.js#L2131-L2143) assigns a new `runId`. The [chat client](../app/chat-runs.js) sends JSON actions to `POST /api/chat/runs`. The fixture shows the sequence in [`start()`](../tests/fixture.mjs#L92-L116). The client gets the current generation with `list` and requests a `prepare` ticket tied to the run ID and input digest.
+2. [The app saves the draft and outgoing messages](../app/app.js#L2296-L2346) before sending `start`. The [run store](../app/chat-runs.mjs#L622-L731) checks the ticket for a new run and saves `intent` before contacting the model. The same ID and input return the existing run. Different input with that ID is rejected.
 3. [The service](../app/server.mjs) checks the [loaded model](../app/local-models.mjs) and prepares the conversation. The [model connection](../app/local-model-http.mjs) allows `GET /api/v1/models` and `POST /v1/chat/completions` at the configured loopback origin. The prompt can include project notes, conversation history and attachments. The app session key stays out of both requests.
-4. [The run store](../app/chat-runs.mjs#L792-L866) saves progress as text arrives. The window follows updates at `GET /api/chat/runs/{runId}/events`. For a valid text reply, the model’s `stop` finish reason means `complete`. A token limit gives `length`. Choosing **Stop** sends the `stop` action and keeps the partial reply with status `stopped`.
+4. [The run store](../app/chat-runs.mjs#L793-L867) saves progress as text arrives. The window follows updates at `GET /api/chat/runs/{runId}/events`. For a valid text reply, the model’s `stop` finish reason means `complete`. A token limit gives `length`. Choosing **Stop** sends the `stop` action and keeps the partial reply with status `stopped`.
 
-If the response to `start` gets lost, the app reads that ID before deciding what to show. A saved run still marked pending when the service restarts appears as [`unconfirmed`](../app/chat-runs.mjs#L474-L494). Check the saved text first. [**Retry**](../app/app.js#L1228-L1263) copies the previous user message and its attachments into a new turn. It starts a new answer.
+If the response to `start` gets lost, the app reads that ID before deciding what to show. A saved run still marked pending when the service restarts appears as [`unconfirmed`](../app/chat-runs.mjs#L474-L494). Check the saved text first. [**Retry**](../app/app.js#L1222-L1257) copies the previous user message and its attachments into a new turn. It starts a new answer.
 
 ## Check the right process
 

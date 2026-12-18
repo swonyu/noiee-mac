@@ -14,7 +14,7 @@ Run this from the repository root with Node.js 22.13 or newer. The [test server]
 node --test tests/*.test.mjs
 ~~~
 
-The [streaming tests](tests/chat.test.mjs#L63-L125) check that stopping a reply keeps the partial text. They also count requests to confirm that [the chat service](app/chat-runs.mjs#L771-L866) sends a completion only once, even if the model server fails or the stream ends early.
+The [streaming tests](tests/chat.test.mjs#L63-L125) check that stopping a reply keeps the partial text. They also count requests to confirm that [the chat service](app/chat-runs.mjs#L772-L867) sends a completion only once, even if the model server fails or the stream ends early.
 
 ## Build and open
 
