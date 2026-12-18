@@ -2,11 +2,9 @@
   // MODEL PICKER HELPERS BEGIN
   const LOCAL_MODEL_DEFAULT_KEY = globalThis.NoieeModelPicker.DEFAULT_KEY;
   const LEGACY_LOCAL_MODEL = globalThis.NoieeModelPolicy.DEFAULT_LOCAL_MODEL;
-  const DEFAULT_LOCAL_MODEL = LEGACY_LOCAL_MODEL;
   const {
     savedDefault,
     modelDefault,
-    catalogDefault,
     modelEligibility,
     modelOptions,
     connectionState,
@@ -415,7 +413,7 @@
             changed = true;
           }
       if (changed) void save();
-    } catch (error) {
+    } catch {
       if (request !== modelRefresh) return;
       localModels = {
         online: false,
@@ -502,7 +500,7 @@
   }
   async function drainReconciliation() {
     for (;;) {
-      await Promise.all([...inspectionTasks]);
+      await Promise.all(inspectionTasks);
       const pending = reconcileTail;
       await pending;
       if (!inspectionTasks.size && pending === reconcileTail) return;
@@ -876,7 +874,7 @@
       else if (target.data !== fresh.data) target.data = fresh.data;
       return;
     }
-    for (const attr of [...target.attributes])
+    for (const attr of Array.from(target.attributes))
       if (attr.name !== 'open' && !fresh.hasAttribute(attr.name)) target.removeAttribute(attr.name);
     for (const attr of fresh.attributes)
       if (attr.name !== 'open' && target.getAttribute(attr.name) !== attr.value)
@@ -1042,10 +1040,6 @@
       inlineText(paragraph, body.join('\n'));
       container.append(paragraph);
     }
-  }
-  function appendReasoning(reply, text) {
-    if (typeof text !== 'string' || !text) return;
-    reply.reasoning = (reply.reasoning || '') + text;
   }
   function renderReasoning(article, message) {
     if (!message.reasoning && !message.reasoningTruncated) return;
@@ -1376,8 +1370,7 @@
     if (chat.id !== selectedId) return;
     const thread = $('thread'),
       follow = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 110;
-    const reply = chat.messages.at(-1),
-      article = $('messages').lastElementChild;
+    const article = $('messages').lastElementChild;
     const thinking = article?.querySelector('.reasoning-text'),
       followThinking = thinking && thinking.scrollHeight - thinking.scrollTop - thinking.clientHeight < 40;
     renderMessages(true);
@@ -1667,7 +1660,7 @@
           }
     });
   });
-  window.addEventListener('chat-runs-ready', (event) => {
+  window.addEventListener('chat-runs-ready', () => {
     textRunsReady = true;
     if ($('notice').dataset.source === 'chat-runs') notice('');
     controls();
@@ -2631,7 +2624,7 @@
         !retryOfUserMessageId.isWellFormed() ||
         !retryOfUserMessageId.length ||
         new TextEncoder().encode(retryOfUserMessageId).length > 160 ||
-        /[\x00-\x1f\x7f]/.test(retryOfUserMessageId))
+        /[^\x20-\x7e\x80-\uffff]/.test(retryOfUserMessageId))
     )
       retryOfUserMessageId = null;
     return window.NoieeChatRuns.submission({

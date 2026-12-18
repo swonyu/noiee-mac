@@ -32,7 +32,7 @@ export function bindLocalModelTransport({ upstream, localModels, fetchImpl } = {
   });
 }
 export function validateModelID(value) {
-  if (typeof value !== 'string' || !value.trim() || value.length > 200 || /[\x00-\x1f\x7f]/.test(value))
+  if (typeof value !== 'string' || !value.trim() || value.length > 200 || /[^\x20-\x7e\x80-\uffff]/.test(value))
     throw Error('Invalid local model identity.');
   return value;
 }

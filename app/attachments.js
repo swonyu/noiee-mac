@@ -135,7 +135,7 @@
         !file.name.trim() ||
         file.name.length > 255 ||
         !file.name.isWellFormed() ||
-        /[\x00-\x1f\x7f]/.test(file.name)
+        /[^\x20-\x7e\x80-\uffff]/.test(file.name)
       )
         throw Error('Invalid attachment filename.');
       if (file.kind === 'text' && exact(file, ['kind', 'name', 'text'])) {

@@ -284,8 +284,8 @@ export function createChatServer({ directory, session, modelOrigin = '' }) {
           if (['read', 'stop'].includes(input.action) && keys === 'action,runId')
             return json(200, await chatRuns[input.action === 'read' ? 'inspect' : 'stop'](input.runId));
           if (input.action === 'prepare' && keys === 'action,generation,inputDigest,runId') {
-            const { action, ...value } = input;
-            return json(200, chatRuns.prepareAdmission(value));
+            const { generation, inputDigest, runId } = input;
+            return json(200, chatRuns.prepareAdmission({ generation, inputDigest, runId }));
           }
           const startKeys = [
             'action',
@@ -307,7 +307,8 @@ export function createChatServer({ directory, session, modelOrigin = '' }) {
           if (input.action !== 'start' || keys !== startKeys) throw Error('Invalid text-run fields.');
           if (!modelOrigin) return json(503, { error: 'Configure a local model endpoint first.' });
           if (closing) return json(503, { error: 'Shutdown is in progress. No new work can start.' });
-          const { action, ticket, generation, ...value } = input;
+          const { ticket, generation, ...value } = input;
+          delete value.action;
           value.messages = validateMessages(value.messages);
           attachments.validateUploads(value.messages);
           value.model = validateModelID(value.model);

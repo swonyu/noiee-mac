@@ -19,7 +19,7 @@
   const bytes = (s) => encoder.encode(s).length,
     hex = (s) => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
   const uuid = (s) => typeof s === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s);
-  const id = (s) => typeof s === 'string' && s.length > 0 && s.length <= 160 && !/[\x00-\x1f\x7f]/.test(s);
+  const id = (s) => typeof s === 'string' && s.length > 0 && s.length <= 160 && !/[^\x20-\x7e\x80-\uffff]/.test(s);
   const integer = (n) => Number.isSafeInteger(n) && n >= 0;
   const require = (ok, message) => {
     if (!ok) throw Error(message);
@@ -42,7 +42,8 @@
     );
   // Disclosure state is presentation only; reasoning and unknown fields stay bound.
   const facts = (message) => {
-    const { reasoningOpen, ...value } = message;
+    const value = { ...message };
+    delete value.reasoningOpen;
     return value;
   };
   const digest = async (value) =>

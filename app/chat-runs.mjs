@@ -49,8 +49,8 @@ const exact = (v, keys) =>
 const uuid = (v) => typeof v === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const bytes = (v) => Buffer.byteLength(v, 'utf8');
 const text = (v, max) => typeof v === 'string' && v.isWellFormed() && bytes(v) <= max;
-const id = (v) => text(v, 160) && v.length > 0 && !/[\x00-\x1f\x7f]/.test(v);
-const model = (v) => text(v, 800) && v.length <= 200 && v.trim().length > 0 && !/[\x00-\x1f\x7f]/.test(v);
+const id = (v) => text(v, 160) && v.length > 0 && !/[^\x20-\x7e\x80-\uffff]/.test(v);
+const model = (v) => text(v, 800) && v.length <= 200 && v.trim().length > 0 && !/[^\x20-\x7e\x80-\uffff]/.test(v);
 const hash = (v) => createHash('sha256').update(v).digest('hex');
 const integer = (v) => Number.isSafeInteger(v) && v >= 0;
 const errorText = (value) => [...String(value)].slice(0, 450).join('');
@@ -110,7 +110,7 @@ function normalizeSubmission(value) {
         !value.retryOfUserMessageId.isWellFormed() ||
         !value.retryOfUserMessageId.length ||
         new TextEncoder().encode(value.retryOfUserMessageId).length > 160 ||
-        /[\x00-\x1f\x7f]/.test(value.retryOfUserMessageId))) ||
+        /[^\x20-\x7e\x80-\uffff]/.test(value.retryOfUserMessageId))) ||
     (!retry && value.retryOfUserMessageId !== null) ||
     (retry && value.submitter !== 'not-applicable') ||
     (!retry && value.submitter === 'not-applicable') ||
@@ -497,7 +497,7 @@ export class ChatRuns {
   }
   #publish(run) {
     const value = this.#view(run);
-    for (const listener of [...this.#listeners])
+    for (const listener of Array.from(this.#listeners))
       if (listener.id === run.runId)
         try {
           listener.send(value);
@@ -536,7 +536,8 @@ export class ChatRuns {
           )
           .slice(0, INVENTORY)
           .map((row) => {
-            const { image, ...view } = this.#view(row);
+            const view = { ...this.#view(row) };
+            delete view.image;
             return {
               ...view,
               run: { ...view.run, content: undefined, reasoning: undefined, userMessage: undefined },
@@ -757,7 +758,7 @@ export class ChatRuns {
     }, 150);
   }
   async #execute(entry, input) {
-    const { controller, finish } = entry.inference,
+    const { controller } = entry.inference,
       { signal } = controller;
     let final;
     const compact = input.purpose === 'compact',

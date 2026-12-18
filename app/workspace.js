@@ -99,9 +99,11 @@
     if (dialog.matches(':popover-open')) dialog.hidePopover();
     dialog.close();
     for (const [node, value] of state.inert)
-      value === null ? node.removeAttribute('inert') : node.setAttribute('inert', value);
+      if (value === null) node.removeAttribute('inert');
+      else node.setAttribute('inert', value);
     for (const [name, value] of state.attributes)
-      value === null ? dialog.removeAttribute(name) : dialog.setAttribute(name, value);
+      if (value === null) dialog.removeAttribute(name);
+      else dialog.setAttribute(name, value);
     if (restore)
       [state.opener, document.getElementById('prompt')]
         .find((node) => dialogVisible(node) && node.tabIndex >= 0)

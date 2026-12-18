@@ -1,7 +1,7 @@
 // Follow saved chat runs without resubmitting interrupted requests.
 (() => {
   const uuid = (v) => typeof v === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v),
-    id = (v) => typeof v === 'string' && v.length > 0 && v.length <= 160 && !/[\x00-\x1f\x7f]/.test(v);
+    id = (v) => typeof v === 'string' && v.length > 0 && v.length <= 160 && !/[^\x20-\x7e\x80-\uffff]/.test(v);
   function normalizeSubmission(value) {
     const keys = [
       'version',
@@ -50,7 +50,7 @@
           !value.retryOfUserMessageId.isWellFormed() ||
           !value.retryOfUserMessageId.length ||
           new TextEncoder().encode(value.retryOfUserMessageId).length > 160 ||
-          /[\x00-\x1f\x7f]/.test(value.retryOfUserMessageId))) ||
+          /[^\x20-\x7e\x80-\uffff]/.test(value.retryOfUserMessageId))) ||
       (!retry && value.retryOfUserMessageId !== null) ||
       (retry && value.submitter !== 'not-applicable') ||
       (!retry && value.submitter === 'not-applicable') ||
